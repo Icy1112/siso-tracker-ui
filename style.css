@@ -118,6 +118,7 @@ button:hover { opacity: 0.9; }
   text-transform: uppercase;
 }
 .badge-task { background: var(--inprogress); color: var(--accent); }
+.badge-story { background: var(--done); color: #006644; }
 .badge-epic { background: #eae6ff; color: #5243aa; }
 
 dialog {
