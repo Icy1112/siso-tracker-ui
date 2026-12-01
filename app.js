@@ -356,6 +356,26 @@ function renderMapFilters() {
     [PRIORITIES, mapState.prios],
   ];
   for (const [values, set] of groups) {
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "link-btn chip-toggle";
+    allBtn.textContent = "All";
+    allBtn.addEventListener("click", () => {
+      for (const v of values) set.add(v);
+      renderMap();
+    });
+    el.appendChild(allBtn);
+
+    const noneBtn = document.createElement("button");
+    noneBtn.type = "button";
+    noneBtn.className = "link-btn chip-toggle";
+    noneBtn.textContent = "None";
+    noneBtn.addEventListener("click", () => {
+      set.clear();
+      renderMap();
+    });
+    el.appendChild(noneBtn);
+
     for (const v of values) {
       const chip = document.createElement("span");
       chip.className = "chip" + (set.has(v) ? " on" : "");

@@ -401,6 +401,9 @@ label input, label select, label textarea { color: var(--text); }
 }
 .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 
+.chip-toggle { font-size: 11px; margin-right: 2px; }
+.chip-toggle + .chip-toggle { margin-right: 10px; }
+
 .chip-static {
   font-size: 11px;
   padding: 2px 8px;
