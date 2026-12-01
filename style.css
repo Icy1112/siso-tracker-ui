@@ -223,7 +223,83 @@ label input, label select, label textarea { color: var(--text); }
   margin: 0 0 6px;
 }
 
-.description-box { width: 100%; min-height: 100px; }
+.section-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-label-row .section-label { margin: 0; }
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.description-view {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 14px;
+  cursor: text;
+}
+.description-view:hover { border-color: var(--accent); }
+.description-view h1, .description-view h2, .description-view h3,
+.description-view h4, .description-view h5, .description-view h6 {
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+.description-view h1:first-child, .description-view h2:first-child, .description-view h3:first-child {
+  margin-top: 0;
+}
+.description-view p { margin: 0 0 8px; }
+.description-view ul, .description-view ol { margin: 0 0 8px; padding-left: 20px; }
+.description-view code {
+  background: var(--todo);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 12px;
+}
+
+.description-box {
+  width: 100%;
+  min-height: 100px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.description-box.hidden { display: none; }
+
+.label-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.label-chip {
+  background: var(--inprogress);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.category-chip {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--todo);
+  color: var(--text);
+}
+.category-frontend-design { background: #eae6ff; color: #5243aa; }
+.category-backend { background: #deebff; color: #0052cc; }
+.category-security-trust { background: #ffebe6; color: #bf2600; }
+.category-legal-compliance { background: #fffae6; color: #974f0c; }
+.category-product-strategy { background: #e3fcef; color: #006644; }
+.category-growth-business { background: #fdeaf2; color: #c0177d; }
+.category-infra-tooling { background: #f4f5f7; color: #42526e; }
 
 .activity-tabs {
   display: flex;

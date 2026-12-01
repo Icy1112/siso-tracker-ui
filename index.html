@@ -17,6 +17,9 @@
       <option value="Story">Story</option>
       <option value="Epic">Epic</option>
     </select>
+    <select id="categoryFilter">
+      <option value="">All categories</option>
+    </select>
     <button id="newIssueBtn">New issue</button>
     <button id="settingsBtn" title="GitHub token settings">Settings</button>
   </div>
@@ -39,8 +42,12 @@
     <div class="issue-layout">
       <div class="issue-main">
         <section>
-          <h3 class="section-label">Description</h3>
-          <textarea id="f_description" rows="6" class="description-box"></textarea>
+          <div class="section-label-row">
+            <h3 class="section-label">Description</h3>
+            <button type="button" id="editDescriptionBtn" class="link-btn">Edit</button>
+          </div>
+          <div id="descriptionView" class="description-view"></div>
+          <textarea id="f_description" class="description-box hidden"></textarea>
         </section>
 
         <section class="activity-section">
@@ -79,6 +86,32 @@
             <option>Story</option>
             <option>Epic</option>
           </select>
+        </div>
+        <div class="sidebar-row">
+          <label for="f_category">Category</label>
+          <select id="f_category"></select>
+        </div>
+        <div class="sidebar-row">
+          <label for="f_priority">Priority</label>
+          <select id="f_priority">
+            <option>Highest</option>
+            <option>High</option>
+            <option>Medium</option>
+            <option>Low</option>
+            <option>Lowest</option>
+          </select>
+        </div>
+        <div class="sidebar-row">
+          <label>Reporter</label>
+          <span id="metaReporter" class="meta-value">&ndash;</span>
+        </div>
+        <div class="sidebar-row">
+          <label>Assignee</label>
+          <span id="metaAssignee" class="meta-value">&ndash;</span>
+        </div>
+        <div class="sidebar-row">
+          <label>Labels</label>
+          <div id="labelChips" class="label-chips"></div>
         </div>
         <div class="sidebar-row">
           <label>Created</label>

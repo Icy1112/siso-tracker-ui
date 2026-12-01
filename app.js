@@ -129,6 +129,7 @@ async function saveIssue(issue, { isNew } = {}) {
     summary: issue.summary,
     status: issue.status,
     issuetype: issue.issuetype,
+    category: issue.category,
     updated: issue.updated,
   };
   const pos = index.findIndex((i) => i.key === issue.key);
@@ -154,6 +155,25 @@ async function addComment(key, body) {
 
 const STATUSES = ["To Do", "In Progress", "Done"];
 
+const CATEGORIES = [
+  "Frontend & Design",
+  "Backend",
+  "Security & Trust",
+  "Legal & Compliance",
+  "Product Strategy",
+  "Growth & Business",
+  "Infra & Tooling",
+];
+
+function populateCategorySelects() {
+  const filter = document.getElementById("categoryFilter");
+  const field = document.getElementById("f_category");
+  for (const cat of CATEGORIES) {
+    filter.appendChild(new Option(cat, cat));
+    field.appendChild(new Option(cat, cat));
+  }
+}
+
 function showBanner(msg, isError = true) {
   const el = document.getElementById("banner");
   el.textContent = msg;
@@ -165,11 +185,17 @@ function showBanner(msg, isError = true) {
 function filteredIndex() {
   const q = document.getElementById("search").value.trim().toLowerCase();
   const type = document.getElementById("typeFilter").value;
+  const category = document.getElementById("categoryFilter").value;
   return (indexCache || []).filter((i) => {
     if (type && i.issuetype !== type) return false;
+    if (category && i.category !== category) return false;
     if (q && !(`${i.key} ${i.summary}`.toLowerCase().includes(q))) return false;
     return true;
   });
+}
+
+function categorySlug(category) {
+  return (category || "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function renderBoard() {
@@ -190,7 +216,8 @@ function renderBoard() {
         <div class="card-key">${item.key}
           <span class="badge badge-${item.issuetype.toLowerCase()}">${item.issuetype}</span>
         </div>
-        <div class="card-summary">${escapeHtml(item.summary)}</div>`;
+        <div class="card-summary">${escapeHtml(item.summary)}</div>
+        ${item.category ? `<div class="category-chip category-${categorySlug(item.category)}">${escapeHtml(item.category)}</div>` : ""}`;
       card.addEventListener("click", () => openIssueModal(item.key));
       list.appendChild(card);
     }
@@ -203,6 +230,80 @@ function escapeHtml(s) {
   const div = document.createElement("div");
   div.textContent = s ?? "";
   return div.innerHTML;
+}
+
+// ---------- minimal markdown rendering (headers, bold, code, lists, paragraphs) ----------
+
+function renderInline(text) {
+  return escapeHtml(text)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderMarkdown(md) {
+  if (!md || !md.trim()) return "<p class='muted'>No description.</p>";
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  let html = "";
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const level = heading[1].length;
+      html += `<h${level}>${renderInline(heading[2])}</h${level}>`;
+      i++;
+      continue;
+    }
+    if (/^[*-]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[*-]\s+/.test(lines[i])) {
+        items.push(`<li>${renderInline(lines[i].replace(/^[*-]\s+/, ""))}</li>`);
+        i++;
+      }
+      html += `<ul>${items.join("")}</ul>`;
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${renderInline(lines[i].replace(/^\d+\.\s+/, ""))}</li>`);
+        i++;
+      }
+      html += `<ol>${items.join("")}</ol>`;
+      continue;
+    }
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^#{1,6}\s+/.test(lines[i]) &&
+      !/^[*-]\s+/.test(lines[i]) &&
+      !/^\d+\.\s+/.test(lines[i])
+    ) {
+      para.push(lines[i]);
+      i++;
+    }
+    html += `<p>${renderInline(para.join(" "))}</p>`;
+  }
+  return html;
+}
+
+function showDescriptionView() {
+  const box = document.getElementById("f_description");
+  document.getElementById("descriptionView").innerHTML = renderMarkdown(box.value);
+  document.getElementById("descriptionView").classList.remove("hidden");
+  box.classList.add("hidden");
+}
+
+function showDescriptionEditor() {
+  document.getElementById("descriptionView").classList.add("hidden");
+  const box = document.getElementById("f_description");
+  box.classList.remove("hidden");
+  box.focus();
 }
 
 async function refreshBoard() {
@@ -223,6 +324,9 @@ async function openIssueModal(key) {
   document.getElementById("issueKeyLabel").textContent = key;
   document.getElementById("metaCreated").textContent = "Loading...";
   document.getElementById("metaUpdated").textContent = "";
+  document.getElementById("metaReporter").textContent = "";
+  document.getElementById("metaAssignee").textContent = "";
+  document.getElementById("labelChips").innerHTML = "";
   document.getElementById("historyList").innerHTML = "";
   document.getElementById("commentList").innerHTML = "";
   switchActivityTab("comments");
@@ -263,7 +367,18 @@ function fillIssueForm(issue) {
   const statusSelect = document.getElementById("f_status");
   statusSelect.value = issue.status || "To Do";
   applyStatusColor(statusSelect);
+  document.getElementById("f_category").value = issue.category || CATEGORIES[0];
+  document.getElementById("f_priority").value = issue.priority || "Medium";
   document.getElementById("f_description").value = issue.description || "";
+  showDescriptionView();
+
+  document.getElementById("metaReporter").textContent = issue.reporter || "Unassigned";
+  document.getElementById("metaAssignee").textContent = issue.assignee || "Unassigned";
+
+  const labelChips = document.getElementById("labelChips");
+  labelChips.innerHTML = (issue.labels || [])
+    .map((l) => `<span class="label-chip">${escapeHtml(l)}</span>`)
+    .join("") || "<span class='muted'>None</span>";
 
   document.getElementById("metaCreated").textContent = issue.created
     ? new Date(issue.created).toLocaleString()
@@ -314,6 +429,8 @@ async function saveIssueFromForm() {
     summary: document.getElementById("f_summary").value.trim(),
     issuetype: document.getElementById("f_type").value,
     status: newStatus,
+    category: document.getElementById("f_category").value,
+    priority: document.getElementById("f_priority").value,
     description: document.getElementById("f_description").value,
     created: loaded.created || new Date().toISOString(),
     comments: loaded.comments || [],
@@ -406,6 +523,10 @@ for (const btn of document.querySelectorAll(".tab-btn")) {
 }
 document.getElementById("search").addEventListener("input", renderBoard);
 document.getElementById("typeFilter").addEventListener("change", renderBoard);
+document.getElementById("categoryFilter").addEventListener("change", renderBoard);
+document.getElementById("editDescriptionBtn").addEventListener("click", showDescriptionEditor);
+document.getElementById("descriptionView").addEventListener("click", showDescriptionEditor);
+document.getElementById("f_description").addEventListener("blur", showDescriptionView);
 
 document.getElementById("closeSettingsModal").addEventListener("click", () => settingsModal.close());
 document.getElementById("saveTokenBtn").addEventListener("click", () => {
@@ -428,6 +549,7 @@ document.getElementById("testTokenBtn").addEventListener("click", async () => {
   }
 });
 
+populateCategorySelects();
 refreshBoard();
 if (!getToken()) {
   showBanner("No GitHub token set — open Settings to connect to your data repo.");
