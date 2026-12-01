@@ -27,46 +27,69 @@
 <main id="board" class="board"></main>
 
 <!-- Issue detail / edit modal -->
-<dialog id="issueModal">
+<dialog id="issueModal" class="issue-dialog">
   <form id="issueForm" method="dialog">
-    <div class="modal-head">
+    <div class="issue-topbar">
       <span id="issueKeyLabel" class="issue-key"></span>
       <button type="button" id="closeIssueModal" class="icon-btn">&times;</button>
     </div>
-    <label>Summary<input id="f_summary" required></label>
-    <div class="field-row">
-      <label>Type
-        <select id="f_type">
-          <option>Task</option>
-          <option>Story</option>
-          <option>Epic</option>
-        </select>
-      </label>
-      <label>Status
-        <select id="f_status">
-          <option>To Do</option>
-          <option>In Progress</option>
-          <option>Done</option>
-        </select>
-      </label>
-    </div>
-    <label>Description<textarea id="f_description" rows="6"></textarea></label>
 
-    <div id="metaRow" class="meta-row"></div>
+    <input id="f_summary" class="title-input" placeholder="Summary" required>
 
-    <section class="history-section">
-      <h3>Status history</h3>
-      <ul id="historyList" class="history-list"></ul>
-    </section>
+    <div class="issue-layout">
+      <div class="issue-main">
+        <section>
+          <h3 class="section-label">Description</h3>
+          <textarea id="f_description" rows="6" class="description-box"></textarea>
+        </section>
 
-    <section class="comments-section">
-      <h3>Comments</h3>
-      <ul id="commentList" class="comment-list"></ul>
-      <div class="add-comment">
-        <textarea id="newComment" rows="2" placeholder="Add a comment..."></textarea>
-        <button type="button" id="addCommentBtn">Comment</button>
+        <section class="activity-section">
+          <h3 class="section-label">Activity</h3>
+          <div class="activity-tabs">
+            <button type="button" class="tab-btn active" data-tab="comments">Comments</button>
+            <button type="button" class="tab-btn" data-tab="history">History</button>
+          </div>
+          <div id="tabpanel-comments" class="tab-panel">
+            <ul id="commentList" class="comment-list"></ul>
+            <div class="add-comment">
+              <textarea id="newComment" rows="2" placeholder="Add a comment..."></textarea>
+              <button type="button" id="addCommentBtn">Comment</button>
+            </div>
+          </div>
+          <div id="tabpanel-history" class="tab-panel hidden">
+            <ul id="historyList" class="history-list"></ul>
+          </div>
+        </section>
       </div>
-    </section>
+
+      <aside class="issue-sidebar">
+        <h3 class="section-label">Details</h3>
+        <div class="sidebar-row">
+          <label for="f_status">Status</label>
+          <select id="f_status" class="status-pill">
+            <option>To Do</option>
+            <option>In Progress</option>
+            <option>Done</option>
+          </select>
+        </div>
+        <div class="sidebar-row">
+          <label for="f_type">Type</label>
+          <select id="f_type">
+            <option>Task</option>
+            <option>Story</option>
+            <option>Epic</option>
+          </select>
+        </div>
+        <div class="sidebar-row">
+          <label>Created</label>
+          <span id="metaCreated" class="meta-value">&ndash;</span>
+        </div>
+        <div class="sidebar-row">
+          <label>Updated</label>
+          <span id="metaUpdated" class="meta-value">&ndash;</span>
+        </div>
+      </aside>
+    </div>
 
     <div class="modal-actions">
       <button type="button" id="saveIssueBtn">Save</button>

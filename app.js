@@ -221,9 +221,11 @@ const issueModal = document.getElementById("issueModal");
 async function openIssueModal(key) {
   currentKey = key;
   document.getElementById("issueKeyLabel").textContent = key;
-  document.getElementById("metaRow").textContent = "Loading...";
+  document.getElementById("metaCreated").textContent = "Loading...";
+  document.getElementById("metaUpdated").textContent = "";
   document.getElementById("historyList").innerHTML = "";
   document.getElementById("commentList").innerHTML = "";
+  switchActivityTab("comments");
   issueModal.showModal();
   try {
     const issue = await loadIssue(key);
@@ -236,6 +238,7 @@ async function openIssueModal(key) {
 function openNewIssueModal() {
   currentKey = null;
   document.getElementById("issueKeyLabel").textContent = "New issue";
+  switchActivityTab("comments");
   fillIssueForm({
     key: null,
     summary: "",
@@ -253,12 +256,17 @@ function openNewIssueModal() {
 function fillIssueForm(issue) {
   document.getElementById("f_summary").value = issue.summary || "";
   document.getElementById("f_type").value = issue.issuetype || "Task";
-  document.getElementById("f_status").value = issue.status || "To Do";
+  const statusSelect = document.getElementById("f_status");
+  statusSelect.value = issue.status || "To Do";
+  applyStatusColor(statusSelect);
   document.getElementById("f_description").value = issue.description || "";
 
-  document.getElementById("metaRow").textContent = issue.created
-    ? `Created ${new Date(issue.created).toLocaleString()} · Updated ${new Date(issue.updated).toLocaleString()}`
-    : "Not yet created.";
+  document.getElementById("metaCreated").textContent = issue.created
+    ? new Date(issue.created).toLocaleString()
+    : "Not yet created";
+  document.getElementById("metaUpdated").textContent = issue.updated
+    ? new Date(issue.updated).toLocaleString()
+    : "–";
 
   const historyList = document.getElementById("historyList");
   historyList.innerHTML = "";
@@ -333,6 +341,25 @@ async function saveIssueFromForm() {
   }
 }
 
+const STATUS_CLASS = {
+  "To Do": "status-todo",
+  "In Progress": "status-inprogress",
+  Done: "status-done",
+};
+
+function applyStatusColor(select) {
+  select.classList.remove("status-todo", "status-inprogress", "status-done");
+  select.classList.add(STATUS_CLASS[select.value] || "status-todo");
+}
+
+function switchActivityTab(tab) {
+  for (const btn of document.querySelectorAll(".tab-btn")) {
+    btn.classList.toggle("active", btn.dataset.tab === tab);
+  }
+  document.getElementById("tabpanel-comments").classList.toggle("hidden", tab !== "comments");
+  document.getElementById("tabpanel-history").classList.toggle("hidden", tab !== "history");
+}
+
 async function addCommentFromForm() {
   if (!currentKey) {
     showBanner("Save the issue before adding comments.");
@@ -369,6 +396,10 @@ document.getElementById("closeIssueModal").addEventListener("click", () => issue
 document.getElementById("cancelIssueBtn").addEventListener("click", () => issueModal.close());
 document.getElementById("saveIssueBtn").addEventListener("click", saveIssueFromForm);
 document.getElementById("addCommentBtn").addEventListener("click", addCommentFromForm);
+document.getElementById("f_status").addEventListener("change", (e) => applyStatusColor(e.target));
+for (const btn of document.querySelectorAll(".tab-btn")) {
+  btn.addEventListener("click", () => switchActivityTab(btn.dataset.tab));
+}
 document.getElementById("search").addEventListener("input", renderBoard);
 document.getElementById("typeFilter").addEventListener("change", renderBoard);
 
