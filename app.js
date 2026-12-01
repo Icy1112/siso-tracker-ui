@@ -131,6 +131,8 @@ async function saveIssue(issue, { isNew } = {}) {
     issuetype: issue.issuetype,
     category: issue.category,
     updated: issue.updated,
+    priority: issue.priority,
+    dependsOn: issue.dependsOn || [],
   };
   const pos = index.findIndex((i) => i.key === issue.key);
   if (pos >= 0) index[pos] = entry;
@@ -153,7 +155,8 @@ async function addComment(key, body) {
 
 // ---------- rendering ----------
 
-const STATUSES = ["To Do", "In Progress", "Done"];
+const STATUSES = ["To Do", "In Progress", "On Hold", "Done"];
+const PRIORITIES = ["Highest", "High", "Medium", "Low", "Lowest"];
 
 const CATEGORIES = [
   "Frontend & Design",
@@ -310,9 +313,207 @@ async function refreshBoard() {
   try {
     await loadIndex(true);
     renderBoard();
+    if (currentView === "map") renderMap();
   } catch (e) {
     showBanner(e.message);
   }
+}
+
+// ---------- Map tab (category swimlanes + dependency lines) ----------
+
+let currentView = "board";
+const mapState = {
+  cats: new Set(CATEGORIES),
+  statuses: new Set(STATUSES),
+  prios: new Set(PRIORITIES),
+  activeKey: null,
+};
+
+function switchView(view) {
+  currentView = view;
+  for (const btn of document.querySelectorAll(".view-tab")) {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  }
+  document.getElementById("boardView").classList.toggle("hidden", view !== "board");
+  document.getElementById("mapView").classList.toggle("hidden", view !== "map");
+  if (view === "map") renderMap();
+}
+
+function mapItemVisible(item) {
+  return (
+    mapState.cats.has(item.category) &&
+    mapState.statuses.has(item.status) &&
+    mapState.prios.has(item.priority)
+  );
+}
+
+function renderMapFilters() {
+  const el = document.getElementById("mapFilters");
+  el.innerHTML = "";
+  const groups = [
+    [CATEGORIES, mapState.cats],
+    [STATUSES, mapState.statuses],
+    [PRIORITIES, mapState.prios],
+  ];
+  for (const [values, set] of groups) {
+    for (const v of values) {
+      const chip = document.createElement("span");
+      chip.className = "chip" + (set.has(v) ? " on" : "");
+      chip.textContent = v;
+      chip.addEventListener("click", () => {
+        set.has(v) ? set.delete(v) : set.add(v);
+        renderMap();
+      });
+      el.appendChild(chip);
+    }
+  }
+}
+
+function renderMapCompletion() {
+  const el = document.getElementById("mapCompletion");
+  el.innerHTML = "";
+  const items = indexCache || [];
+  for (const cat of CATEGORIES) {
+    const inCat = items.filter((i) => i.category === cat);
+    if (!inCat.length) continue;
+    const done = inCat.filter((i) => i.status === "Done").length;
+    const pct = Math.round((100 * done) / inCat.length);
+    const div = document.createElement("div");
+    div.className = "completion-item";
+    div.innerHTML = `
+      <div class="completion-label"><span>${escapeHtml(cat)}</span><span>${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+    el.appendChild(div);
+  }
+}
+
+function renderMapLanes() {
+  const lanes = document.getElementById("mapLanes");
+  lanes.innerHTML = "";
+  const items = indexCache || [];
+  for (const cat of CATEGORIES) {
+    const lane = document.createElement("div");
+    lane.className = "map-lane";
+    lane.innerHTML = `<div class="map-lane-title">${escapeHtml(cat)}</div>`;
+    const inCat = items.filter((i) => i.category === cat);
+    for (const item of inCat) {
+      const node = document.createElement("div");
+      node.className = "map-node" + (mapItemVisible(item) ? "" : " map-node-hidden");
+      node.dataset.key = item.key;
+      node.innerHTML = `
+        <div class="map-node-key"><span class="map-node-dot ${STATUS_CLASS[item.status] || ""}"></span>${item.key}</div>
+        <div class="map-node-summary">${escapeHtml(item.summary)}</div>`;
+      node.addEventListener("mouseenter", () => highlightMap(item.key));
+      node.addEventListener("mouseleave", () => highlightMap(mapState.activeKey));
+      node.addEventListener("click", () => {
+        mapState.activeKey = item.key;
+        openMapPanel(item.key);
+        highlightMap(item.key);
+      });
+      lane.appendChild(node);
+    }
+    lanes.appendChild(lane);
+  }
+}
+
+function mapNeighbors(key) {
+  const items = indexCache || [];
+  const item = items.find((i) => i.key === key);
+  const set = new Set([key]);
+  if (!item) return set;
+  for (const dep of item.dependsOn || []) set.add(dep);
+  for (const other of items) {
+    if ((other.dependsOn || []).includes(key)) set.add(other.key);
+  }
+  return set;
+}
+
+function drawMapEdges(relSet) {
+  const svg = document.getElementById("mapEdges");
+  const wrap = document.querySelector(".map-canvas-wrap");
+  const wrapRect = wrap.getBoundingClientRect();
+  svg.setAttribute("width", wrap.scrollWidth);
+  svg.setAttribute("height", wrap.scrollHeight);
+  svg.innerHTML = "";
+  const items = indexCache || [];
+  for (const item of items) {
+    for (const dep of item.dependsOn || []) {
+      const a = document.querySelector(`.map-node[data-key="${item.key}"]`);
+      const b = document.querySelector(`.map-node[data-key="${dep}"]`);
+      if (!a || !b || a.classList.contains("map-node-hidden") || b.classList.contains("map-node-hidden")) continue;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const x1 = ra.left - wrapRect.left + ra.width / 2;
+      const y1 = ra.top - wrapRect.top + ra.height / 2;
+      const x2 = rb.left - wrapRect.left + rb.width / 2;
+      const y2 = rb.top - wrapRect.top + rb.height / 2;
+      const mx = (x1 + x2) / 2;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+      const related = relSet && relSet.has(item.key) && relSet.has(dep);
+      path.setAttribute("fill", "none");
+      path.setAttribute("class", "map-edge" + (related ? " map-edge-hot" : ""));
+      if (relSet && !related) path.setAttribute("opacity", "0.25");
+      svg.appendChild(path);
+    }
+  }
+}
+
+function highlightMap(key) {
+  const rel = key ? mapNeighbors(key) : null;
+  for (const el of document.querySelectorAll(".map-node")) {
+    const k = el.dataset.key;
+    el.classList.toggle("map-node-hot", !!rel && k === key);
+    el.classList.toggle("map-node-dim", !!rel && !rel.has(k));
+  }
+  drawMapEdges(rel);
+}
+
+function openMapPanel(key) {
+  const items = indexCache || [];
+  const item = items.find((i) => i.key === key);
+  const panel = document.getElementById("mapSidePanel");
+  if (!item) {
+    panel.innerHTML = "<p class='muted'>Ticket not found.</p>";
+    return;
+  }
+  const incoming = items.filter((i) => (i.dependsOn || []).includes(key)).map((i) => i.key);
+  const links = [...(item.dependsOn || []), ...incoming];
+  panel.innerHTML = `
+    <h3>${item.key}</h3>
+    <div class="map-panel-meta">
+      <span class="status-pill ${STATUS_CLASS[item.status] || ""}">${escapeHtml(item.status)}</span>
+      <span class="chip-static">${escapeHtml(item.priority || "No priority")}</span>
+      ${item.category ? `<span class="category-chip category-${categorySlug(item.category)}">${escapeHtml(item.category)}</span>` : ""}
+    </div>
+    <p class="map-panel-summary">${escapeHtml(item.summary)}</p>
+    <div>
+      <div class="map-panel-links-label">${links.length ? "Connected tickets" : "No connected tickets"}</div>
+      <div class="map-panel-links">
+        ${links
+          .map((k) => {
+            const linked = items.find((i) => i.key === k);
+            return `<span class="map-panel-link" data-goto="${k}">${k} — ${linked ? escapeHtml(linked.summary) : ""}</span>`;
+          })
+          .join("")}
+      </div>
+    </div>
+    <button type="button" class="link-btn" id="mapOpenIssueBtn">Open full issue</button>`;
+  for (const el of panel.querySelectorAll(".map-panel-link")) {
+    el.addEventListener("click", () => {
+      mapState.activeKey = el.dataset.goto;
+      openMapPanel(el.dataset.goto);
+      highlightMap(el.dataset.goto);
+    });
+  }
+  document.getElementById("mapOpenIssueBtn").addEventListener("click", () => openIssueModal(key));
+}
+
+function renderMap() {
+  renderMapFilters();
+  renderMapCompletion();
+  renderMapLanes();
+  requestAnimationFrame(() => highlightMap(mapState.activeKey));
 }
 
 // ---------- issue modal ----------
@@ -353,6 +554,7 @@ function openNewIssueModal() {
     assignee: null,
     priority: null,
     labels: [],
+    dependsOn: [],
     created: null,
     updated: null,
     comments: [],
@@ -465,11 +667,12 @@ async function saveIssueFromForm() {
 const STATUS_CLASS = {
   "To Do": "status-todo",
   "In Progress": "status-inprogress",
+  "On Hold": "status-onhold",
   Done: "status-done",
 };
 
 function applyStatusColor(select) {
-  select.classList.remove("status-todo", "status-inprogress", "status-done");
+  select.classList.remove("status-todo", "status-inprogress", "status-onhold", "status-done");
   select.classList.add(STATUS_CLASS[select.value] || "status-todo");
 }
 
@@ -547,6 +750,13 @@ document.getElementById("testTokenBtn").addEventListener("click", async () => {
   } catch (e) {
     status.textContent = `Failed: ${e.message}`;
   }
+});
+
+for (const btn of document.querySelectorAll(".view-tab")) {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+}
+window.addEventListener("resize", () => {
+  if (currentView === "map") highlightMap(mapState.activeKey);
 });
 
 populateCategorySelects();

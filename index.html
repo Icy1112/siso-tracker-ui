@@ -27,7 +27,30 @@
 
 <div id="banner" class="banner hidden"></div>
 
-<main id="board" class="board"></main>
+<nav class="view-tabs">
+  <button type="button" class="view-tab active" data-view="board">Board</button>
+  <button type="button" class="view-tab" data-view="map">Map</button>
+</nav>
+
+<main id="boardView" class="view">
+  <div id="board" class="board"></div>
+</main>
+
+<main id="mapView" class="view hidden">
+  <div class="map-toolbar">
+    <div id="mapFilters" class="map-filters"></div>
+  </div>
+  <div id="mapCompletion" class="completion-row"></div>
+  <div class="map-body">
+    <div class="map-canvas-wrap">
+      <svg id="mapEdges"></svg>
+      <div id="mapLanes" class="map-lanes"></div>
+    </div>
+    <aside id="mapSidePanel" class="map-side-panel">
+      <p class="muted">Click a ticket to see its summary and what it connects to.</p>
+    </aside>
+  </div>
+</main>
 
 <!-- Issue detail / edit modal -->
 <dialog id="issueModal" class="issue-dialog">
@@ -76,6 +99,7 @@
           <select id="f_status" class="status-pill">
             <option>To Do</option>
             <option>In Progress</option>
+            <option>On Hold</option>
             <option>Done</option>
           </select>
         </div>
