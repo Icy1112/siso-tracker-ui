@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISO Tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>SISO Tracker</h1>
+  <div class="topbar-actions">
+    <input id="search" type="search" placeholder="Search summaries...">
+    <select id="typeFilter">
+      <option value="">All types</option>
+      <option value="Task">Task</option>
+      <option value="Epic">Epic</option>
+    </select>
+    <button id="newIssueBtn">New issue</button>
+    <button id="settingsBtn" title="GitHub token settings">Settings</button>
+  </div>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main id="board" class="board"></main>
+
+<!-- Issue detail / edit modal -->
+<dialog id="issueModal">
+  <form id="issueForm" method="dialog">
+    <div class="modal-head">
+      <span id="issueKeyLabel" class="issue-key"></span>
+      <button type="button" id="closeIssueModal" class="icon-btn">&times;</button>
+    </div>
+    <label>Summary<input id="f_summary" required></label>
+    <div class="field-row">
+      <label>Type
+        <select id="f_type">
+          <option>Task</option>
+          <option>Epic</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="f_status">
+          <option>To Do</option>
+          <option>In Progress</option>
+          <option>Done</option>
+        </select>
+      </label>
+    </div>
+    <label>Description<textarea id="f_description" rows="6"></textarea></label>
+
+    <div id="metaRow" class="meta-row"></div>
+
+    <section class="history-section">
+      <h3>Status history</h3>
+      <ul id="historyList" class="history-list"></ul>
+    </section>
+
+    <section class="comments-section">
+      <h3>Comments</h3>
+      <ul id="commentList" class="comment-list"></ul>
+      <div class="add-comment">
+        <textarea id="newComment" rows="2" placeholder="Add a comment..."></textarea>
+        <button type="button" id="addCommentBtn">Comment</button>
+      </div>
+    </section>
+
+    <div class="modal-actions">
+      <button type="button" id="saveIssueBtn">Save</button>
+      <button type="button" id="cancelIssueBtn">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings modal -->
+<dialog id="settingsModal">
+  <form method="dialog">
+    <div class="modal-head">
+      <span>Settings</span>
+      <button type="button" id="closeSettingsModal" class="icon-btn">&times;</button>
+    </div>
+    <p class="help-text">
+      Paste a GitHub fine-grained personal access token with read/write
+      access to the <code id="dataRepoLabel"></code> repo's contents.
+      It is stored only in this browser's localStorage and sent only to
+      <code>api.github.com</code>.
+    </p>
+    <label>GitHub token<input id="f_token" type="password" autocomplete="off"></label>
+    <div class="modal-actions">
+      <button type="button" id="saveTokenBtn">Save</button>
+      <button type="button" id="testTokenBtn">Test connection</button>
+      <button type="button" id="clearTokenBtn">Clear</button>
+    </div>
+    <p id="tokenStatus" class="help-text"></p>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
