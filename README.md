@@ -23,7 +23,9 @@ anywhere else.
 
 See `siso-tracker-data/data/index.json` and `data/issues/<KEY>.json` for the
 schema. Each issue is `{key, summary, description, issuetype, status,
-created, updated, comments[], history[]}`.
+reporter, assignee, priority, labels[], created, updated, comments[],
+history[]}`. `reporter`/`assignee`/`priority` are plain display-name strings
+(or `null`); `labels` is an array of strings.
 
 ## Local development
 
