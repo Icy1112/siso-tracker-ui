@@ -99,6 +99,15 @@ async function loadIssue(key) {
   return json;
 }
 
+let featureStatusCache = null;
+
+async function loadFeatureStatus(force = false) {
+  if (featureStatusCache && !force) return featureStatusCache;
+  const { json } = await ghGetFile("data/feature-status.json");
+  featureStatusCache = json;
+  return featureStatusCache;
+}
+
 function nextKey(index) {
   let max = 0;
   for (const item of index) {
@@ -319,6 +328,55 @@ async function refreshBoard() {
   }
 }
 
+// ---------- Build Status tab ----------
+
+const FEATURE_STATE_LABEL = {
+  not_started: "Not started",
+  mock: "Mock only",
+  partial: "Partial",
+  real: "Built",
+};
+
+function featureStateClass(state) {
+  return `feature-state feature-state-${state.replace(/_/g, "-")}`;
+}
+
+async function renderFeatureStatus() {
+  const el = document.getElementById("featureStatus");
+  el.innerHTML = "<p class=\"muted\">Loading…</p>";
+  let data;
+  try {
+    data = await loadFeatureStatus();
+  } catch (e) {
+    el.innerHTML = `<p class="muted">Could not load feature-status.json: ${escapeHtml(e.message)}</p>`;
+    return;
+  }
+  const features = data.features || [];
+  el.innerHTML = "";
+  if (data.generatedAt) {
+    const gen = document.createElement("p");
+    gen.className = "muted";
+    gen.textContent = `Generated from the code on ${data.generatedAt}.`;
+    el.appendChild(gen);
+  }
+  if (!features.length) {
+    el.appendChild(document.createTextNode("No features recorded yet."));
+    return;
+  }
+  for (const f of features) {
+    const row = document.createElement("div");
+    row.className = "feature-row";
+    const blocked = (f.blockedBy || []).join(", ");
+    row.innerHTML = `
+      <div class="feature-name">${escapeHtml(f.feature)}</div>
+      <div class="${featureStateClass(f.state)}">${FEATURE_STATE_LABEL[f.state] || f.state}</div>
+      <div class="feature-evidence">${escapeHtml(f.evidence || "")}</div>
+      <div class="feature-blocked">${blocked ? "Blocked by: " + escapeHtml(blocked) : ""}</div>
+    `;
+    el.appendChild(row);
+  }
+}
+
 // ---------- Map tab (category swimlanes + dependency lines) ----------
 
 let currentView = "board";
@@ -336,7 +394,9 @@ function switchView(view) {
   }
   document.getElementById("boardView").classList.toggle("hidden", view !== "board");
   document.getElementById("mapView").classList.toggle("hidden", view !== "map");
+  document.getElementById("statusView").classList.toggle("hidden", view !== "status");
   if (view === "map") renderMap();
+  if (view === "status") renderFeatureStatus();
 }
 
 function mapItemVisible(item) {

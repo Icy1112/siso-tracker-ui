@@ -30,6 +30,7 @@
 <nav class="view-tabs">
   <button type="button" class="view-tab active" data-view="board">Board</button>
   <button type="button" class="view-tab" data-view="map">Map</button>
+  <button type="button" class="view-tab" data-view="status">Build Status</button>
 </nav>
 
 <main id="boardView" class="view">
@@ -50,6 +51,14 @@
       <p class="muted">Click a ticket to see its summary and what it connects to.</p>
     </aside>
   </div>
+</main>
+
+<main id="statusView" class="view hidden">
+  <p class="muted">
+    What's actually built in the app, read from the code
+    (<code>data/feature-status.json</code>), not from ticket status.
+  </p>
+  <div id="featureStatus" class="feature-status"></div>
 </main>
 
 <!-- Issue detail / edit modal -->

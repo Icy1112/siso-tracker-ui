@@ -484,3 +484,35 @@ label input, label select, label textarea { color: var(--text); }
   .map-body { flex-direction: column; }
   .map-side-panel { width: auto; border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 12px; }
 }
+
+.feature-status { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.feature-row {
+  display: grid;
+  grid-template-columns: 200px 110px 1fr 220px;
+  gap: 12px;
+  align-items: start;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.feature-name { font-weight: 600; }
+.feature-evidence { color: var(--muted); }
+.feature-blocked { color: var(--muted); font-size: 12px; }
+.feature-state {
+  display: inline-block;
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+.feature-state-not-started { background: var(--todo); }
+.feature-state-mock { background: var(--onhold); }
+.feature-state-partial { background: var(--inprogress); }
+.feature-state-real { background: var(--done); }
+
+@media (max-width: 760px) {
+  .feature-row { grid-template-columns: 1fr; }
+}
